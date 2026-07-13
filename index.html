@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Easy-Score-Cœur</title>
+<style>
+:root{
+  --ink:#131B2E; --paper:#FAF9F5; --paper2:#F1EEE6;
+  --teal:#0E7C86; --teal-lt:#E4F1F1; --teal-dk:#0a5a61;
+  --coral:#C1483A; --coral-lt:#F7E6E2;
+  --amber:#B9791A; --amber-lt:#F5EBD9;
+  --violet:#5B4B8A; --violet-lt:#EBE7F5;
+  --slate:#3A4152; --line:#DDD6C6;
+  --green:#2E7D4F; --green-lt:#E3F1E8;
+  --orange:#D08726; --orange-lt:#F8ECD8;
+  --red:#C1483A; --red-lt:#F7E6E2;
+  --serif:Georgia,"Palatino Linotype",Palatino,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"SF Mono","Roboto Mono","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--paper);color:var(--slate);font-family:var(--sans);line-height:1.5;}
+body{padding:0 0 60px 0;}
+
+/* ---------- bandeau d'avertissement permanent ---------- */
+.warnbar{
+  position:sticky;top:0;z-index:100;background:var(--ink);color:#EDEAE0;
+  font-family:var(--mono);font-size:11px;letter-spacing:.02em;
+  padding:7px 16px;text-align:center;border-bottom:2px solid var(--amber);
+}
+.warnbar b{color:var(--amber-lt);}
+
+/* ---------- en-tête ---------- */
+header{max-width:760px;margin:0 auto;padding:26px 20px 8px 20px;}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.brand h1{font-family:var(--serif);font-size:30px;color:var(--ink);font-weight:700;letter-spacing:-.01em;}
+.brand .pulse{color:var(--coral);font-size:30px;line-height:1;}
+.brand .tagline{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);}
+header p.intro{font-size:12.5px;color:var(--slate);margin-top:8px;max-width:560px;}
+
+/* ---------- progression ---------- */
+.progress{max-width:760px;margin:16px auto 0;padding:0 20px;display:flex;gap:6px;}
+.progress .dot{flex:1;height:4px;background:var(--line);border-radius:2px;transition:background .3s;}
+.progress .dot.done{background:var(--teal);}
+.progress .dot.active{background:var(--coral);}
+
+/* ---------- conteneur d'étapes ---------- */
+main{max-width:760px;margin:0 auto;padding:8px 20px;}
+.step{
+  background:#fff;border:1px solid var(--line);border-radius:8px;
+  padding:22px 24px;margin-top:18px;
+  box-shadow:0 2px 10px rgba(19,27,46,.05);
+  animation:rise .35s ease;
+}
+@keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.step.locked{display:none;}
+.step-eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:4px;}
+.step h2{font-family:var(--serif);font-size:19px;color:var(--ink);margin-bottom:3px;}
+.step .hint{font-size:11.5px;color:#8a8272;margin-bottom:16px;}
+
+/* ---------- champs ---------- */
+.field{margin-bottom:16px;}
+.field:last-child{margin-bottom:0;}
+label.lab{display:block;font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:6px;}
+label.lab .unit{font-weight:400;color:#8a8272;font-family:var(--mono);font-size:11px;}
+input[type=number],input[type=text],select{
+  width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;
+  font-family:var(--sans);font-size:15px;background:var(--paper);color:var(--ink);
+  transition:border-color .2s;
+}
+input:focus,select:focus{outline:none;border-color:var(--teal);}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:520px){.row{grid-template-columns:1fr;}}
+
+/* ---------- boutons segmentés ---------- */
+.seg{display:flex;gap:0;border:1.5px solid var(--line);border-radius:6px;overflow:hidden;}
+.seg button{
+  flex:1;padding:11px 8px;border:none;background:var(--paper);color:var(--slate);
+  font-family:var(--sans);font-size:13.5px;cursor:pointer;transition:all .15s;
+  border-right:1.5px solid var(--line);
+}
+.seg button:last-child{border-right:none;}
+.seg button:hover{background:var(--paper2);}
+.seg button.on{background:var(--teal);color:#fff;font-weight:600;}
+.seg.coral button.on{background:var(--coral);}
+.seg.amber button.on{background:var(--amber);}
+
+/* ---------- boutons navigation ---------- */
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:20px;}
+.btn{
+  padding:12px 22px;border-radius:6px;border:none;cursor:pointer;
+  font-family:var(--sans);font-size:14px;font-weight:600;transition:all .15s;
+}
+.btn-primary{background:var(--ink);color:#fff;}
+.btn-primary:hover{background:#20293e;}
+.btn-primary:disabled{background:var(--line);color:#9a9484;cursor:not-allowed;}
+.btn-ghost{background:transparent;color:var(--slate);border:1.5px solid var(--line);}
+.btn-ghost:hover{background:var(--paper2);}
+
+/* ---------- encart mémo (bilan /72h) ---------- */
+.memo{
+  border-left:4px solid var(--amber);background:var(--amber-lt);
+  border-radius:6px;padding:13px 15px;margin-top:14px;font-size:12.5px;
+  display:flex;gap:11px;align-items:flex-start;
+}
+.memo .ico{font-size:20px;line-height:1;}
+.memo .memo-title{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--amber);margin-bottom:3px;}
+
+/* ---------- panneau résultat ---------- */
+.result{margin-top:22px;}
+.result.locked{display:none;}
+.result-head{
+  background:var(--ink);color:#fff;border-radius:8px 8px 0 0;
+  padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;
+}
+.result-head .r-title{font-family:var(--serif);font-size:19px;}
+.result-head .r-sub{font-family:var(--mono);font-size:10.5px;color:#a8b0c0;letter-spacing:.04em;text-transform:uppercase;}
+.result-body{background:#fff;border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;padding:22px 24px;}
+
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+@media(max-width:520px){.score-grid{grid-template-columns:1fr;}}
+.score-card{background:var(--paper2);border-radius:8px;padding:16px;text-align:center;position:relative;}
+.score-card .k{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--teal);}
+.score-card .v{font-family:var(--serif);font-size:42px;font-weight:700;color:var(--ink);line-height:1.1;margin-top:4px;}
+.score-card .max{font-size:13px;color:#9a9484;font-weight:400;}
+.score-card .note{font-size:10.5px;color:#8a8272;margin-top:5px;line-height:1.35;}
+.score-card.expert{background:var(--coral-lt);}
+.score-card.expert .k{color:var(--coral);}
+
+/* jauge ICAR */
+.gauge{height:10px;background:#fff;border:1px solid var(--line);border-radius:5px;margin-top:10px;overflow:hidden;}
+.gauge span{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--amber),var(--coral));}
+
+/* ---------- feu d'accès ---------- */
+.access{border-radius:8px;padding:18px;margin-top:6px;}
+.access.vert{background:var(--green-lt);border:1px solid var(--green);}
+.access.orange{background:var(--orange-lt);border:1px solid var(--orange);}
+.access.rouge{background:var(--red-lt);border:1px solid var(--red);}
+.access-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.light{width:26px;height:26px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 4px rgba(0,0,0,.05);}
+.light.vert{background:var(--green);}
+.light.orange{background:var(--orange);}
+.light.rouge{background:var(--red);}
+.access-top .a-title{font-family:var(--serif);font-size:16px;color:var(--ink);}
+.access-top .a-band{font-family:var(--mono);font-size:10.5px;color:var(--slate);}
+.access table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+.access th{font-family:var(--mono);font-size:9.5px;text-transform:uppercase;letter-spacing:.04em;color:#fff;background:var(--ink);padding:5px 7px;text-align:center;}
+.access td{padding:6px 7px;text-align:center;border-bottom:1px solid rgba(0,0,0,.06);}
+.access td:first-child{text-align:left;font-weight:600;color:var(--ink);}
+
+/* ---------- greffons exclus ---------- */
+.excl{border-radius:8px;padding:16px 18px;margin-top:16px;border-left:4px solid;}
+.excl.ok{background:var(--teal-lt);border-color:var(--teal);}
+.excl.ko{background:var(--coral-lt);border-color:var(--coral);}
+.excl .e-title{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-bottom:6px;}
+.excl.ok .e-title{color:var(--teal-dk);}
+.excl.ko .e-title{color:var(--coral);}
+.excl-matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px;}
+.excl-cell{background:#fff;border-radius:5px;padding:8px 10px;font-size:11px;border:1px solid var(--line);}
+.excl-cell .ec-k{font-family:var(--mono);font-size:9.5px;color:#8a8272;}
+.excl-cell .ec-v{font-weight:600;color:var(--ink);margin-top:1px;}
+.excl-cell.excluded{background:var(--coral-lt);border-color:var(--coral);}
+.excl-cell.excluded .ec-v{color:var(--coral);}
+
+/* ---------- détail expert ---------- */
+.expert-panel{margin-top:16px;background:var(--paper2);border-radius:8px;padding:16px 18px;display:none;}
+.expert-panel.show{display:block;}
+.expert-panel h3{font-family:var(--serif);font-size:15px;color:var(--ink);margin-bottom:10px;}
+.xp-opt{background:#fff;border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:all .15s;font-size:12.5px;}
+.xp-opt:hover{border-color:var(--coral);}
+.xp-opt.on{border-color:var(--coral);background:var(--coral-lt);}
+.xp-opt .xp-name{font-weight:600;color:var(--ink);}
+.xp-opt .xp-delay{font-family:var(--mono);font-size:10.5px;color:var(--coral);}
+
+.disclaimer{font-size:11px;color:#8a8272;margin-top:20px;padding-top:14px;border-top:1px solid var(--line);line-height:1.5;}
+.foot{max-width:760px;margin:26px auto 0;padding:0 20px;font-family:var(--mono);font-size:10px;color:#9a9484;text-align:center;}
+.reset{background:none;border:none;color:var(--teal);font-family:var(--mono);font-size:11px;cursor:pointer;text-decoration:underline;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<div class="warnbar">
+  <b>OUTIL PÉDAGOGIQUE</b> — aide à la compréhension du score Cœur. Ne remplace pas le calcul officiel Cristal (ABM), seule référence pour l'attribution.
+</div>
+
+<header>
+  <div class="brand">
+    <span class="pulse">♥</span>
+    <h1>Easy-Score-Cœur</h1>
+  </div>
+  <div class="brand"><span class="tagline">Simulateur du score d'accès à la greffe cardiaque · adulte</span></div>
+  <p class="intro">Estimation de l'ICAR, du score cardiaque et des greffons exclus, d'après le Guide du Score Cœur (ABM, v7 — 16/04/2025). Répondez aux questions ci-dessous, elles apparaissent au fur et à mesure.</p>
+</header>
+
+<div class="progress" id="progress"></div>
+
+<main id="app">
+
+  <!-- ÉTAPE 1 : terrain -->
+  <section class="step" data-step="0">
+    <div class="step-eyebrow">Étape 1 · Terrain</div>
+    <h2>Le patient</h2>
+    <p class="hint">Ces données servent au calcul du DFG (formule MDRD) et au filtre de survie post-greffe.</p>
+    <div class="row">
+      <div class="field">
+        <label class="lab">Âge <span class="unit">ans</span></label>
+        <input type="number" id="age" min="18" max="90" placeholder="ex. 54">
+      </div>
+      <div class="field">
+        <label class="lab">Sexe</label>
+        <div class="seg" data-seg="sexe">
+          <button data-val="M">Homme</button>
+          <button data-val="F">Femme</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lab">Cardiopathie initiale</label>
+      <div class="seg" data-seg="cardio">
+        <button data-val="autre">Autre</button>
+        <button data-val="valv">Valvulaire</button>
+        <button data-val="cong">Congénitale</button>
+      </div>
+      <p class="hint" style="margin-top:6px;margin-bottom:0;">Valvulaire et congénitale majorent le risque dans le filtre de survie post-greffe.</p>
+    </div>
+    <div class="nav">
+      <span></span>
+      <button class="btn btn-primary" data-next="0" disabled>Continuer</button>
+    </div>
+  </section>
+
+  <!-- ÉTAPE 2 : assistance / inotropes -->
+  <section class="step locked" data-step="1">
+    <div class="step-eyebrow">Étape 2 · Support hémodynamique</div>
+    <h2>Assistance et inotropes</h2>
+    <p class="hint">Détermine le mode de calcul de l'ICAR et la fréquence de suivi biologique.</p>
+    <div class="field">
+      <label class="lab">ECMO veino-artérielle (assistance courte durée) ?</label>
+      <div class="seg coral" data-seg="ecmo">
+        <button data-val="0">Non</button>
+        <button data-val="1">Oui</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lab">Perfusion de dobutamine / inotropes IV ?</label>
+      <div class="seg amber" data-seg="inotropes">
+        <button data-val="0">Non</button>
+        <button data-val="1">Oui</button>
+      </div>
+    </div>
+    <div class="memo" id="memo72" style="display:none;">
+      <span class="ico">⏱️</span>
+      <div>
+        <div class="memo-title">Mémo — score Cœur à actualiser tous les 3 jours</div>
+        Sous ECMO et/ou inotropes IV, le bilan de suivi doit être saisi <b>tous les 3 jours</b>.
+        Pensez à prescrire <b>créatinine, bilirubine totale et NT-proBNP toutes les 72 h</b>.
+        Sans mise à jour, le score est recalculé à sa <b>valeur la plus basse</b>.
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn btn-ghost" data-back="1">Retour</button>
+      <button class="btn btn-primary" data-next="1">Continuer</button>
+    </div>
+  </section>
+
+  <!-- ÉTAPE 3 : biologie -->
+  <section class="step locked" data-step="2">
+    <div class="step-eyebrow">Étape 3 · Biologie du score</div>
+    <h2>Données biologiques</h2>
+    <p class="hint" id="bioHint">Valeurs entrant dans le calcul de l'ICAR.</p>
+
+    <div class="field">
+      <label class="lab">Peptide natriurétique — type</label>
+      <div class="seg" data-seg="pntype">
+        <button data-val="ntprobnp">NT-proBNP</button>
+        <button data-val="bnp">BNP</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lab" id="pnLabel">NT-proBNP <span class="unit">pg/mL</span></label>
+      <input type="number" id="pnval" min="0" placeholder="ex. 4500">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label class="lab">Créatininémie <span class="unit">µmol/L</span></label>
+        <input type="number" id="creat" min="10" placeholder="ex. 110">
+      </div>
+      <div class="field">
+        <label class="lab">Bilirubine totale <span class="unit">µmol/L</span></label>
+        <input type="number" id="bili" min="1" placeholder="ex. 18">
+      </div>
+    </div>
+    <div class="field">
+      <label class="lab">Dialyse rénale chronique ?</label>
+      <div class="seg" data-seg="dialyse">
+        <button data-val="0">Non</button>
+        <button data-val="1">Oui</button>
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn btn-ghost" data-back="2">Retour</button>
+      <button class="btn btn-primary" data-next="2">Continuer</button>
+    </div>
+  </section>
+
+  <!-- ÉTAPE 4 : dérogation -->
+  <section class="step locked" data-step="3">
+    <div class="step-eyebrow">Étape 4 · Dérogation</div>
+    <h2>Situation d'exception ?</h2>
+    <p class="hint">Composante expert, dérogation, ou LVAD stable en attente de greffe (bridge-to-transplant).</p>
+    <div class="field">
+      <label class="lab">Le patient relève-t-il d'une situation particulière ?</label>
+      <div class="seg coral" data-seg="derog">
+        <button data-val="none">Non, standard</button>
+        <button data-val="xpca">Composante expert (XPCA)</button>
+        <button data-val="lvad">LVAD stable (BTT)</button>
+      </div>
+    </div>
+
+    <!-- panneau XPCA -->
+    <div class="expert-panel" id="panelXpca">
+      <h3>Composante Expert Adulte — sélectionnez la situation</h3>
+      <div class="xp-opt" data-xp="immediat"><span class="xp-name">Thrombose d'assistance longue durée</span> · <span class="xp-delay">immédiat → 900 pts</span></div>
+      <div class="xp-opt" data-xp="immediat"><span class="xp-name">Dysfonction d'assistance longue durée (hors thrombose)</span> · <span class="xp-delay">immédiat → 900 pts</span></div>
+      <div class="xp-opt" data-xp="immediat"><span class="xp-name">Orage rythmique ventriculaire non contrôlé</span> · <span class="xp-delay">immédiat → 900 pts</span></div>
+      <div class="xp-opt" data-xp="variable"><span class="xp-name">Hémorragie sous assistance longue durée</span> · <span class="xp-delay">délai 0–3 mois</span></div>
+      <div class="xp-opt" data-xp="variable"><span class="xp-name">Infection du dispositif d'assistance longue durée</span> · <span class="xp-delay">délai 0–3 mois</span></div>
+      <div class="xp-opt" data-xp="variable"><span class="xp-name">Contre-indication à l'implantation d'une assistance longue durée</span> · <span class="xp-delay">délai 0–3 mois</span></div>
+      <div class="xp-opt" data-xp="variable"><span class="xp-name">Assistance biventriculaire / cœur artificiel total non compliqué</span> · <span class="xp-delay">délai 0–3 mois</span></div>
+
+      <div class="field" id="delayField" style="margin-top:14px;display:none;">
+        <label class="lab">Délai fixé par l'expert — mois écoulés depuis la demande</label>
+        <div class="seg coral" data-seg="delaimois">
+          <button data-val="0.25">&lt; 1 mois</button>
+          <button data-val="1">1 mois</button>
+          <button data-val="2">2 mois</button>
+          <button data-val="3">≥ 3 mois</button>
+        </div>
+        <p class="hint" style="margin-top:6px;margin-bottom:0;">Les 900 points sont atteints progressivement : 300 pts à 1 mois, 600 à 2 mois, 900 à 3 mois.</p>
+      </div>
+    </div>
+
+    <!-- panneau LVAD -->
+    <div class="expert-panel" id="panelLvad">
+      <h3>LVAD longue durée non compliquée — stable</h3>
+      <p style="font-size:12.5px;margin-bottom:10px;">Ces patients bénéficient d'une majoration à <b>750 points, 1 proposition sur 5</b> (mesure du 7/01/2020). Le classement se fait sur l'ancienneté d'implantation.</p>
+      <div class="field">
+        <label class="lab">Ancienneté d'implantation du LVAD <span class="unit">années</span></label>
+        <input type="number" id="lvadYears" min="0" step="0.1" placeholder="ex. 1.5">
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn btn-ghost" data-back="3">Retour</button>
+      <button class="btn btn-primary" data-next="3">Calculer le score</button>
+    </div>
+  </section>
+
+  <!-- RÉSULTAT -->
+  <section class="result locked" id="result">
+    <div class="result-head">
+      <div>
+        <div class="r-title">Résultat estimé</div>
+        <div class="r-sub" id="rMode">Composante Adulte Standard</div>
+      </div>
+      <button class="btn btn-ghost" style="border-color:#3a4560;color:#cdd3e0;" onclick="location.reload()">Nouveau calcul</button>
+    </div>
+    <div class="result-body">
+
+      <div class="score-grid">
+        <div class="score-card">
+          <div class="k">ICAR</div>
+          <div class="v" id="rIcar">–<span class="max"> / 40</span></div>
+          <div class="gauge"><span id="rIcarGauge" style="width:0%"></span></div>
+          <div class="note" id="rIcarNote"></div>
+        </div>
+        <div class="score-card" id="rScoreCard">
+          <div class="k">Score Cardiaque (CCB)</div>
+          <div class="v" id="rScore">–<span class="max"> / 1151</span></div>
+          <div class="note" id="rScoreNote"></div>
+        </div>
+      </div>
+
+      <!-- feu d'accès -->
+      <div class="access" id="rAccess">
+        <div class="access-top">
+          <div class="light" id="rLight"></div>
+          <div>
+            <div class="a-title" id="rAccessTitle"></div>
+            <div class="a-band" id="rAccessBand"></div>
+          </div>
+        </div>
+        <p style="font-size:11.5px;margin-bottom:4px;" id="rAccessDesc"></p>
+        <table>
+          <thead><tr><th>Incidence cumulée de greffe</th><th>3 mois</th><th>6 mois</th><th>12 mois</th><th>Médiane</th></tr></thead>
+          <tbody><tr id="rAccessRow"></tr></tbody>
+        </table>
+        <p style="font-size:10px;color:#8a8272;margin-top:8px;"><b style="color:var(--coral);">À titre indicatif uniquement ++</b> — Repère populationnel (cohorte ABM 2018-2023, n=3167, score à l'inscription hors appariement). <b>L'accès individuel dépend aussi du groupe sanguin, du sexe, de l'équipe et de la disponibilité des greffons.</b></p>
+      </div>
+
+      <!-- greffons exclus -->
+      <div class="excl" id="rExcl">
+        <div class="e-title" id="rExclTitle"></div>
+        <p style="font-size:12px;" id="rExclDesc"></p>
+        <div class="excl-matrix" id="rExclMatrix"></div>
+      </div>
+
+      <!-- mémo 72h si applicable -->
+      <div class="memo" id="rMemo72" style="display:none;">
+        <span class="ico">⏱️</span>
+        <div>
+          <div class="memo-title">Suivi rapproché — bilan /72 h</div>
+          Patient sous ECMO et/ou inotropes : score à actualiser <b>tous les 3 jours</b> (créatinine, bilirubine, NT-proBNP).
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <b>Rappel.</b> Cet outil reproduit les formules publiques du Guide du Score Cœur v7 à visée pédagogique.
+        Il ne calcule pas le score pondéré complet (SNAGC), qui intègre l'appariement réel avec un greffon donné
+        et le temps de trajet, et n'a pas valeur d'attribution. Seul le calcul Cristal de l'Agence de la biomédecine fait foi.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="foot">
+  Easy-Score-Cœur · d'après le Guide du Score Cœur (ABM, v7 — 16/04/2025) et le Rapport médical & scientifique ABM 2023<br>
+  <button class="reset" onclick="location.reload()">Réinitialiser</button>
+</div>
+
+<script>
+/* ============================================================
+   ÉTAT
+   ============================================================ */
+const S = {
+  age:null, sexe:null, cardio:null,
+  ecmo:0, inotropes:0,
+  pntype:'ntprobnp', pnval:null, creat:null, bili:null, dialyse:0,
+  derog:'none', xpType:null, delaimois:null, lvadYears:null
+};
+const TOTAL_STEPS = 4;
+let current = 0;
+
+/* ============================================================
+   NAVIGATION ENTRE ÉTAPES
+   ============================================================ */
+function buildProgress(){
+  const p = document.getElementById('progress');
+  for(let i=0;i<TOTAL_STEPS;i++){
+    const d=document.createElement('div'); d.className='dot'; p.appendChild(d);
+  }
+  updateProgress();
+}
+function updateProgress(){
+  document.querySelectorAll('#progress .dot').forEach((d,i)=>{
+    d.className='dot'+(i<current?' done':i===current?' active':'');
+  });
+}
+function showStep(n){
+  document.querySelectorAll('.step').forEach(s=>{
+    s.classList.toggle('locked', +s.dataset.step!==n);
+  });
+  current=n; updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* boutons segmentés génériques */
+document.querySelectorAll('.seg').forEach(seg=>{
+  seg.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      seg.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on');
+      const key=seg.dataset.seg, val=btn.dataset.val;
+      handleSeg(key,val);
+    });
+  });
+});
+
+function handleSeg(key,val){
+  if(key==='sexe'){S.sexe=val; checkStep0();}
+  else if(key==='cardio'){S.cardio=val; checkStep0();}
+  else if(key==='ecmo'){S.ecmo=+val; toggleMemo();}
+  else if(key==='inotropes'){S.inotropes=+val; toggleMemo();}
+  else if(key==='pntype'){S.pntype=val; updatePnLabel();}
+  else if(key==='dialyse'){S.dialyse=+val;}
+  else if(key==='derog'){S.derog=val; toggleDerogPanels();}
+  else if(key==='delaimois'){S.delaimois=+val;}
+}
+
+/* inputs numériques */
+document.getElementById('age').addEventListener('input',e=>{S.age=parseFloat(e.target.value); checkStep0();});
+document.getElementById('pnval').addEventListener('input',e=>{S.pnval=parseFloat(e.target.value);});
+document.getElementById('creat').addEventListener('input',e=>{S.creat=parseFloat(e.target.value);});
+document.getElementById('bili').addEventListener('input',e=>{S.bili=parseFloat(e.target.value);});
+document.getElementById('lvadYears').addEventListener('input',e=>{S.lvadYears=parseFloat(e.target.value);});
+
+function checkStep0(){
+  const ok = S.age>=18 && S.sexe && S.cardio;
+  document.querySelector('[data-next="0"]').disabled=!ok;
+}
+function updatePnLabel(){
+  const l=document.getElementById('pnLabel');
+  l.innerHTML = (S.pntype==='bnp'?'BNP':'NT-proBNP')+' <span class="unit">pg/mL</span>';
+}
+function toggleMemo(){
+  const show = S.ecmo===1 || S.inotropes===1;
+  document.getElementById('memo72').style.display = show?'flex':'none';
+}
+function toggleDerogPanels(){
+  document.getElementById('panelXpca').classList.toggle('show', S.derog==='xpca');
+  document.getElementById('panelLvad').classList.toggle('show', S.derog==='lvad');
+}
+
+/* options expert */
+document.querySelectorAll('#panelXpca .xp-opt').forEach(opt=>{
+  opt.addEventListener('click',()=>{
+    document.querySelectorAll('#panelXpca .xp-opt').forEach(o=>o.classList.remove('on'));
+    opt.classList.add('on');
+    S.xpType=opt.dataset.xp;
+    document.getElementById('delayField').style.display = (S.xpType==='variable')?'block':'none';
+  });
+});
+
+/* nav */
+document.querySelectorAll('[data-next]').forEach(b=>b.addEventListener('click',()=>{
+  const n=+b.dataset.next;
+  if(n===TOTAL_STEPS-1){ compute(); }
+  else showStep(n+1);
+}));
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{
+  showStep(+b.dataset.back-1);
+}));
+
+/* ============================================================
+   CALCULS — formules du Guide du Score Cœur v7
+   ============================================================ */
+
+// DFG méthode MDRD (celle du score ABM)
+function mdrd(creatUmol, age, sexe){
+  const creatMgDl = creatUmol/88.4;
+  let dfg = 186.3 * Math.pow(creatMgDl,-1.154) * Math.pow(age,-0.203);
+  if(sexe==='F') dfg *= 0.742;
+  return dfg;
+}
+
+// Fonction décile des peptides natriurétiques
+function decilePN(type,val,ecmo){
+  if(ecmo===1) return 10; // sous CEC -> décile max
+  if(val==null||isNaN(val)) return 1;
+  if(type==='ntprobnp'){
+    const t=[928,1478,2044,2661,3416,4406,5645,8000,11332];
+    for(let i=0;i<t.length;i++){ if(val<t[i]) return i+1; }
+    return 10;
+  } else {
+    const t=[189,314,481,622,818,1074,1317,1702,2696];
+    for(let i=0;i<t.length;i++){ if(val<t[i]) return i+1; }
+    return 10;
+  }
+}
+
+// Fonction ln(DFG) bornée
+function lnDFG(dfg,dialyse){
+  if(dialyse===1) return Math.log(15);
+  return Math.log(Math.min(150,Math.max(1,dfg)));
+}
+// Fonction ln(bilirubine) bornée
+function lnBILI(bili){
+  if(bili==null||isNaN(bili)) return Math.log(5);
+  return Math.log(Math.min(230,Math.max(5,bili)));
+}
+
+const C_ICAR = 1.301335*0 + 0.157691*1 - 0.510058*Math.log(150) + 0.615711*Math.log(5);
+
+function computeICAR(){
+  const fASCD = S.ecmo===1?1:0;
+  const dfg = mdrd(S.creat,S.age,S.sexe);
+  const fRisk = 1.301335*fASCD
+              + 0.157691*decilePN(S.pntype,S.pnval,S.ecmo)
+              - 0.510058*lnDFG(dfg,S.dialyse)
+              + 0.615711*lnBILI(S.bili);
+  let icar = Math.round(fRisk - C_ICAR)*10;
+  icar = Math.min(40,Math.max(0,icar));
+  return {icar,dfg};
+}
+
+// Standardisation ICAR -> points
+function fICAR(icar){
+  return icar<31 ? 1000*icar/40 : (1000*icar/40)+51;
+}
+
+// Filtre survie post-greffe : renvoie, pour chaque profil donneur, si exclu
+function survieDonneurs(dfg){
+  // F_RiskPostGRF sans les termes donneur (calculés par profil)
+  const fAgeR = S.age>50?1:0;
+  const fMal  = (S.cardio==='valv'||S.cardio==='cong')?1:0;
+  const lnBiliG = (S.bili==null||isNaN(S.bili))?Math.log(230):Math.log(Math.min(230,Math.max(5,S.bili)));
+  const lnDfgG  = S.dialyse===1?Math.log(15):Math.log(Math.min(150,Math.max(1,dfg)));
+  const base = 0.50608*fAgeR + 0.50754*fMal + 0.40268*lnBiliG - 0.54443*lnDfgG;
+  const S0 = 0.6785748856;
+
+  // 4 profils donneurs : (âge >55 ou non) x (sexe F->M applicable si receveur M)
+  const profils=[];
+  [['≤55 ans',0],['>55 ans',1]].forEach(([ageLab,fAged])=>{
+    [['M',0],['F',1]].forEach(([sexeD,isF])=>{
+      const fSexRD = (sexeD==='F' && S.sexe==='M')?1:0;
+      const risk = base + 0.36262*fSexRD + 0.41714*fAged;
+      const surv = Math.pow(S0, Math.exp(risk));
+      profils.push({
+        ageLab, sexeD,
+        surv:Math.round(surv*100),
+        excluded: surv<0.5
+      });
+    });
+  });
+  return profils;
+}
+
+/* ---------- estimation d'accès (repère populationnel ABM 2023) ----------
+   Seuils de DONNÉES officiels : <300 / 300-800 / >=800 (Tableau C7).
+   Le palier "vert clair" (600-800) partage les chiffres de la tranche
+   300-800 mais reçoit un libellé distinct pour le patient ambulatoire. */
+function accessBand(score){
+  if(score>=800) return {
+    band:'vert', title:'Accès rapide espéré', range:'Score ≥ 800',
+    row:['73 %','74 %','77 %','0,3 mois'],
+    desc:"Score élevé : dans la cohorte ABM, ces patients accèdent très rapidement à la greffe."
+  };
+  if(score>=600) return {
+    band:'vert', title:'Accès correct', range:'Score 600–800',
+    row:['55 %','66 %','75 %','2,3 mois'],
+    desc:"Hors assistance ou dérogation, possibilité d'accès à la greffe en situation ambulatoire, dans des délais proches de la médiane nationale."
+  };
+  if(score>=300) return {
+    band:'orange', title:'Situation intermédiaire — durée d\u2019accès variable', range:'Score 300–600',
+    row:['55 %','66 %','75 %','2,3 mois'],
+    desc:"Score intermédiaire : durée d'accès variable, autour de la médiane nationale."
+  };
+  return {
+    band:'rouge', title:'Accès difficile redouté', range:'Score < 300',
+    row:['28 %','41 %','55 %','8,8 mois'],
+    desc:"Attente possiblement longue sur liste d'attente. Discuter les stratégies alternatives au cas par cas, réévaluer le dossier et le suivi biologique."
+  };
+}
+
+/* ---------- composante / points bruts ---------- */
+function computeScore(icar){
+  let points, mode, note='';
+  const base = fICAR(icar);
+
+  if(S.derog==='xpca'){
+    mode='Composante Expert Adulte (XPCA)';
+    if(S.xpType==='immediat'){ points=900; note='900 points attribués immédiatement.'; }
+    else {
+      const m = S.delaimois||0;
+      // montée linéaire : 900 * (mois/3), plafonnée, jamais < base standard
+      const prog = Math.min(900, 900*(m/3));
+      points = Math.max(base, prog);
+      note = m>=3 ? '900 points (délai de 3 mois atteint).' :
+             'Montée progressive : ≈ '+Math.round(prog)+' pts à '+(m<1?'<1':m)+' mois (plancher = score standard).';
+    }
+  }
+  else if(S.derog==='lvad'){
+    mode='Adulte Standard · majoration LVAD stable';
+    const y = S.lvadYears||0;
+    const majore = 750 + 5*Math.min(5, y); // 750 + jusqu'à 25 selon ancienneté (cap 5 ans)
+    points = Math.max(base, majore);
+    note='Majoration à '+Math.round(majore)+' pts, 1 proposition sur 5 (classement par ancienneté LVAD).';
+  }
+  else {
+    mode='Composante Adulte Standard';
+    if(S.ecmo===1){
+      points=base;
+      note='ECMO : score dégressif de −10 %/j dès J13, nul à J16 (non simulé ici — dépend de la durée).';
+    } else {
+      points=base;
+    }
+  }
+  return {points:Math.round(points), mode, note};
+}
+
+/* ============================================================
+   AFFICHAGE DU RÉSULTAT
+   ============================================================ */
+function compute(){
+  const {icar,dfg} = computeICAR();
+  const sc = computeScore(icar);
+
+  // scores
+  document.getElementById('rIcar').innerHTML = icar+'<span class="max"> / 40</span>';
+  document.getElementById('rIcarGauge').style.width = (icar/40*100)+'%';
+  document.getElementById('rIcarNote').textContent = 'DFG (MDRD) ≈ '+Math.round(dfg)+' mL/min/1,73m²';
+  document.getElementById('rScore').innerHTML = sc.points+'<span class="max"> / 1151</span>';
+  document.getElementById('rScoreNote').textContent = sc.note;
+  document.getElementById('rMode').textContent = sc.mode;
+  document.getElementById('rScoreCard').classList.toggle('expert', S.derog==='xpca');
+
+  // feu d'accès
+  const acc = accessBand(sc.points);
+  const accEl=document.getElementById('rAccess');
+  accEl.className='access '+acc.band;
+  document.getElementById('rLight').className='light '+acc.band;
+  document.getElementById('rAccessTitle').textContent=acc.title;
+  document.getElementById('rAccessBand').textContent=acc.range;
+  document.getElementById('rAccessDesc').textContent=acc.desc;
+  document.getElementById('rAccessRow').innerHTML =
+    '<td>Probabilité de greffe</td>'+acc.row.map(x=>'<td>'+x+'</td>').join('');
+
+  // greffons exclus
+  const profils = survieDonneurs(dfg);
+  const anyExcl = profils.some(p=>p.excluded);
+  const allExcl = profils.every(p=>p.excluded);
+  const exclEl=document.getElementById('rExcl');
+  exclEl.className='excl '+(anyExcl?'ko':'ok');
+  document.getElementById('rExclTitle').textContent = anyExcl
+    ? '⚠ Certains profils de greffons sont exclus'
+    : '✓ Aucun profil de greffon exclu';
+  document.getElementById('rExclDesc').textContent = allExcl
+    ? "Survie prédite < 50 % quel que soit le donneur : le patient serait signalé « inéligible à la greffe » dans Cristal."
+    : anyExcl
+      ? "Filtre de survie post-greffe : les greffons dont la survie estimée à 1 an est < 50 % ne sont pas proposés."
+      : "Tous les profils de donneurs simulés dépassent le seuil de 50 % de survie estimée à 1 an.";
+  const matrix=document.getElementById('rExclMatrix');
+  matrix.innerHTML='';
+  profils.forEach(p=>{
+    const div=document.createElement('div');
+    div.className='excl-cell'+(p.excluded?' excluded':'');
+    div.innerHTML='<div class="ec-k">Donneur '+p.ageLab+' · '+(p.sexeD==='F'?'♀':'♂')+'</div>'+
+                  '<div class="ec-v">'+p.surv+'% '+(p.excluded?'· exclu':'· ok')+'</div>';
+    matrix.appendChild(div);
+  });
+
+  // mémo 72h
+  document.getElementById('rMemo72').style.display = (S.ecmo===1||S.inotropes===1)?'flex':'none';
+
+  // afficher
+  document.querySelectorAll('.step').forEach(s=>s.classList.add('locked'));
+  document.getElementById('result').classList.remove('locked');
+  current=TOTAL_STEPS; updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+buildProgress();
+</script>
+</body>
+</html>
